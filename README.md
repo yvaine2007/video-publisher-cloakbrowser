@@ -1,5 +1,8 @@
 # video-publisher（CloakBrowser 桥接版）
 
+[![Release](https://img.shields.io/github/v/release/yvaine2007/video-publisher-cloakbrowser)](https://github.com/yvaine2007/video-publisher-cloakbrowser/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 中文 | [English](README.en.md)
 
 将本地视频、标题和封面准备为经过核验的小红书、抖音、Bilibili、微信视频号或 YouTube 草稿，支持中断恢复和状态检查。默认停在最终发布按钮前，最终发布始终由用户手动确认。

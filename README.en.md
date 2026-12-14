@@ -1,6 +1,9 @@
 # video-publisher (CloakBrowser bridge)
 
-[中文](README.md) | English
+[![Release](https://img.shields.io/github/v/release/yvaine2007/video-publisher-cloakbrowser)](https://github.com/yvaine2007/video-publisher-cloakbrowser/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+English | [中文](README.md)
 
 Prepares local videos, titles, and covers as verified drafts on Xiaohongshu, Douyin, Bilibili, WeChat Channels, or YouTube, with resumable uploads and status checks. It always stops before the final publish button; final publishing is always confirmed manually by the user.
 
