@@ -1,5 +1,7 @@
 # video-publisher（CloakBrowser 桥接版）
 
+中文 | [English](README.en.md)
+
 将本地视频、标题和封面准备为经过核验的小红书、抖音、Bilibili、微信视频号或 YouTube 草稿，支持中断恢复和状态检查。默认停在最终发布按钮前，最终发布始终由用户手动确认。
 
 本仓库是 [oil-oil/video-publisher-skill](https://github.com/oil-oil/video-publisher-skill)（MIT）的衍生作品：新增零依赖的 CloakBrowser 桥接（实现 ego-browser CLI 契约，技能核心零改动），并基于真实页面证据修正了抖音话题流。浏览器层同时兼容 Ego Lite。改动清单见 [NOTICE.md](NOTICE.md)。
