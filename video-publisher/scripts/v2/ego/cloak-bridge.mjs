@@ -337,7 +337,9 @@ async function dispatchMouse(type, point) {
     y: point.y,
     button: type === "mouseMoved" ? "none" : "left",
     buttons: type === "mousePressed" ? 1 : 0,
-    clickCount: type === "mouseReleased" ? 1 : 0,
+    // Chrome only synthesizes a DOM click event when press carries
+    // clickCount 1; clickCount 0 presses are delivered but never clicked.
+    clickCount: type === "mouseMoved" ? 0 : 1,
     pointerType: "mouse",
   }, activeSessionId);
 }
@@ -354,6 +356,7 @@ async function selectorCenter(selector) {
 
 async function click(target) {
   const point = Array.isArray(target) ? { x: target[0], y: target[1] } : await selectorCenter(target);
+  await dispatchMouse("mouseMoved", point);
   await dispatchMouse("mousePressed", point);
   await dispatchMouse("mouseReleased", point);
 }
