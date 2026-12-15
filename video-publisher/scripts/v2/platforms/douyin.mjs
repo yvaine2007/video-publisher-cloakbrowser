@@ -75,10 +75,14 @@ async function inspectDouyin() {
       for(const el of [card,...(card?[...card.querySelectorAll('*')]:[])]){const bg=el?getComputedStyle(el).backgroundImage:'';const match=bg.match(/^url\(["']?(.*?)["']?\)$/);if(match&&/blob:|douyinpic|pstatp|tos-cn|creator-media/.test(match[1]))urls.push(match[1])}
       coverUrls[slot]=[...new Set(urls)]
     }
+    const declLabel=[...document.querySelectorAll('*')].filter(el=>compact(el.innerText||el.textContent||'')==='自主声明').pop()
+    const declRow=declLabel?(declLabel.closest('[class*="row"],[class*="item"],[class*="field"],[class*="form"]')||declLabel.parentElement):null
+    const declText=declRow?compact(declRow.innerText||declRow.textContent||'').replace(/^自主声明\s*/,'').replace(/[>›»\s]+$/,''):''
+    const aiDeclaration=/内容由AI生成/.test(declText)?'内容由AI生成':(declText||null)
     const dialogs=[...document.querySelectorAll('[role="dialog"],.semi-modal,[class*="modal-mask"],[class*="dialog-mask"]')]
       .map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {text:compact(el.innerText||el.textContent||'').slice(0,500),cls:String(el.className||''),w:r.width,h:r.height,display:s.display,visibility:s.visibility,opacity:s.opacity}})
       .filter(item=>item.w>20&&item.h>20&&item.display!=='none'&&item.visibility!=='hidden'&&!/animate-hide|leave-active/.test(item.cls))
-    return {text:text.slice(0,2800),title,editorText,prose,expectedProse,selected,plainResidue,duplicates,tokenCounts,uploadSucceeded,uploading,uploadFailed,loginRequired,resumeDialog,identityMatches,identityEmpty,knownMisroutedInput,syncOn,syncFound:Boolean(sync),syncRadiosFound:syncRadios.length>0,publishSettingsVisible,noSyncChecked,simultaneousChecked,topicControlReady,earlyMutationReady,titleInputReady:visible(titleInput),editorReady:visible(editor),settingsReady:syncRadios.length>0||publishSettingsVisible,coverUrls,dialogs}
+    return {text:text.slice(0,2800),title,editorText,prose,expectedProse,selected,plainResidue,duplicates,tokenCounts,uploadSucceeded,uploading,uploadFailed,loginRequired,resumeDialog,identityMatches,identityEmpty,knownMisroutedInput,syncOn,syncFound:Boolean(sync),syncRadiosFound:syncRadios.length>0,publishSettingsVisible,noSyncChecked,simultaneousChecked,topicControlReady,earlyMutationReady,titleInputReady:visible(titleInput),editorReady:visible(editor),settingsReady:syncRadios.length>0||publishSettingsVisible,coverUrls,aiDeclaration,dialogs}
   })(${JSON.stringify(douyinTitle)}, ${JSON.stringify(douyinDescription)}, ${JSON.stringify(douyinTopics)})`);
   const buttons = await inspectFinalButtons(/^发布$/);
   const finalButton = buttons.find(button=>button.buttonish) || buttons[0] || null;
@@ -98,6 +102,7 @@ async function inspectDouyin() {
       description: state.prose===state.expectedProse ? okGate({expected:state.expectedProse,actual:state.prose}) : failedGate({expected:state.expectedProse,actual:state.prose,editorText:state.editorText}),
       tags: state.selected.length===douyinTopics.length&&!state.plainResidue.length&&!state.duplicates.length ? okGate({requested:douyinTopics,selected:state.selected,tokenCounts:state.tokenCounts}) : failedGate({requested:douyinTopics,selected:state.selected,plainResidue:state.plainResidue,duplicates:state.duplicates,tokenCounts:state.tokenCounts,editorText:state.editorText}),
       settings: (state.noSyncChecked||(!state.syncRadiosFound&&state.publishSettingsVisible))&&!state.syncOn&&!state.simultaneousChecked ? okGate({simultaneousPublish:false,toutiaoSync:false,syncControlsAbsent:!state.syncRadiosFound}) : failedGate({simultaneousPublish:state.simultaneousChecked,noSyncChecked:state.noSyncChecked,toutiaoSync:state.syncOn,syncFound:state.syncFound}),
+      declaration: state.aiDeclaration==='内容由AI生成' ? okGate({value:state.aiDeclaration}) : failedGate({value:state.aiDeclaration}),
       cover: coverReceiptOk||defaultCoverOk ? okGate({custom:douyinCustomCover,urls:state.coverUrls,receipt}) : failedGate({custom:douyinCustomCover,urls:state.coverUrls,receipt,reason:douyinCustomCover&&!receipt?'custom cover receipt missing':'cover not verified'}),
       noBlockingDialog: state.dialogs.length===0 ? okGate({active:[]}) : failedGate({active:state.dialogs}),
       finalButton: finalButton&&!finalButton.disabled ? okGate(finalButton) : failedGate({buttons}),
@@ -508,7 +513,23 @@ async function ensureDouyinMetadata(before) {
   }
   actions.settings = await turnOffDouyinSync();
   if (!actions.settings.ok) return { ok:false,actions,blocker:typedBlocker('SELECTOR_DRIFT', actions.settings.reason) };
+  if (!before.gates.declaration.ok) {
+    actions.declaration = await ensureDouyinAiDeclaration();
+    if (!actions.declaration.ok) return { ok:false,actions,blocker:typedBlocker('SELECTOR_DRIFT', actions.declaration.reason, { evidence: actions.declaration }) };
+  }
   return { ok:true,actions };
+}
+
+async function ensureDouyinAiDeclaration(){
+  const located=await js(String.raw`(() => {const compact=v=>String(v||'').replace(/\s+/g,' ').trim();const label=[...document.querySelectorAll('*')].filter(el=>compact(el.innerText||el.textContent||'')==='自主声明').pop();if(!label)return {ok:false,reason:'douyin declaration row not found'};const row=label.closest('[class*="row"],[class*="item"],[class*="field"],[class*="form"]')||label.parentElement;const valueBox=[...row.querySelectorAll('*')].filter(el=>!el.contains(label)&&compact(el.innerText||el.textContent||'').length>0&&compact(el.innerText||el.textContent||'').length<40).pop();const target=valueBox||row;const r=target.getBoundingClientRect();return {ok:true,x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+  if(!located.ok)return located;
+  await click([located.x,located.y],{label:'open douyin declaration select'}).catch(()=>{});
+  await wait(1);
+  const picked=await js(String.raw`(() => {const compact=v=>String(v||'').replace(/\s+/g,' ').trim();const item=[...document.querySelectorAll('li,div,span,[role="option"],[role="menuitem"]')].filter(el=>{const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&!el.querySelector('*')&&compact(el.innerText||el.textContent||'')==='内容由AI生成'});const target=item.pop();if(!target)return {ok:false,reason:'douyin AI declaration option not found'};target.click();return {ok:true};})()`);
+  if(!picked.ok)return picked;
+  await wait(1);
+  const after=await inspectDouyin();
+  return {...picked,ok:after.gates.declaration.ok,evidence:after.gates.declaration.evidence};
 }
 
 async function prefillDouyin() {

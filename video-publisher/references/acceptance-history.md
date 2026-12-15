@@ -12,6 +12,10 @@
 
 ## 系统级记录
 
+### 2026-12-15 抖音自主声明门控（待下一次新上传真实回归）
+
+抖音适配器 inspect 增加「自主声明」行读数（行容器文本归一化后提取声明值），新增 `declaration` 门控（仅当值为「内容由AI生成」通过），mutate 新增 `ensureDouyinAiDeclaration`：门控失败时真实点击行控件打开声明选择器、点选「内容由AI生成」选项并复验门控。真实页面依据：用户提供的新上传页截图显示自主声明行预填「内容由AI生成」；桥接打开草稿箱另一草稿的编辑页（`post/video?mid=…&enter_from=edit_item`）亦见该行同值预填。按用户指示本次不做真实页面回归，留待下一次新视频上传一并验证；本地契约测试 130 项中 129 通过，并行下两条 publisher 时序项失败、单跑 38/38 通过（抖动）。
+
 ### 2026-12-14 Windows CloakBrowser 桥接抖音真实草稿验收
 
 Windows / Node 22.23.2 / CloakBrowser（Chromium 146，`user_data_douyin` profile）经 `cloak-bridge.mjs` 零依赖桥接完成真实视频（1080×1920 竖屏约 100 秒）、中文标题、三段式描述与 5 个真实话题（Strata、本地部署、P100、老显卡、Docker）的草稿：`mutate` 与 `verify` 达到 `READY`，随后 `--inspect-only` 无操作复查仍 `READY`。最终发布守卫启用、拦截次数为零、`finalPublishClicked:false`，草稿停在发布按钮前。
